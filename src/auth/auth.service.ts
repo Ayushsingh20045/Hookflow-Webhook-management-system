@@ -4,7 +4,8 @@ import { RegisterDto } from './dto/register.dto.js';
 import * as bcrypt from 'bcrypt';
 import { LoginDto } from './dto/login.dto.js';
 import { JwtService } from '@nestjs/jwt';
-
+import { createHash, randomUUID } from 'crypto';
+import { RefreshTokensService } from '../refresh-tokens/refresh-tokens.service.js';
 
 @Injectable()
 export class AuthService {
