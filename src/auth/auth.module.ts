@@ -5,10 +5,12 @@ import { UsersModule } from '../users/users.module.js';
 import {JwtModule} from '@nestjs/jwt'
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthMiddleware } from './middleware/auth.middleware.js';
+import { RefreshTokensModule } from '../refresh-tokens/refresh-tokens.module.js';
 
 @Module({
   imports: [
     UsersModule,
+    RefreshTokensModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

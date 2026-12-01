@@ -1,9 +1,10 @@
-import { Controller, Post, Body, Res } from '@nestjs/common';
+import { Controller, Post, Body, Res, Req } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
-import type { Response } from 'express';
+import type { Response,Request } from 'express';
 import { PassThrough } from 'stream';
+
 
 @Controller('auth')
 export class AuthController {
@@ -16,20 +17,62 @@ export class AuthController {
 
   @Post('login')
   async login(@Body() body: LoginDto, @Res({ passthrough: true }) res:Response) {
-   const result = await this.authService.login(body);
-   //set cookie
-   res.cookie('access_token',result.accessToken,{
-    httpOnly:true,
-    secure:process.env.NODE_ENV === 'production',
-    sameSite:'lax',
-    maxAge:15*60*1000,
-    path:'/',
-   })
+    const result = await this.authService.login(body);
 
-return {
-  message: 'Login successful',
-  user: result.user,
-};
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax' as const,
+    };
 
+    //Access token Cookie
+    res.cookie('access_token', result.accessToken, {
+      ...cookieOptions,
+      maxAge: 15 * 60 * 1000,
+      path: '/',
+    });
+
+    // Refresh token cookie
+    res.cookie('refresh_token',result.refreshToken,{
+      ...cookieOptions,
+      maxAge:7*24*60*60*1000,
+      path:'/auth'
+    })
+
+
+    return {
+      message: 'Login successful',
+      user: result.user,
+    };
   }
+
+@Post('refresh')
+async refresh(@Req() req:Request , @Res({passthrough:true}) res:Response ){
+
+  const refreshToken = req.cookies?.refresh_token;
+  const result = await this.authService.refresh(refreshToken);
+
+  //update access token
+res.cookie('access_token', result.accessToken, {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: 15 * 60 * 1000,
+  path: '/',
+});
+  //rotate refresh token
+    res.cookie('refresh_token', result.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: '/auth',
+    });
+
+      return {
+        message: 'Tokens refreshed successfully',
+      };
+
+}
+
 }

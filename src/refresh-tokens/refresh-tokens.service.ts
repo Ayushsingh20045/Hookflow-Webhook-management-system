@@ -9,7 +9,9 @@ export class RefreshTokensService {
     @InjectRepository(RefreshToken)
     private readonly refreshTokenRepository: Repository<RefreshToken>,
   ) {}
+
   // Save a new refresh token
+
   async create(data: {
     userId: number;
     tokenHash: string;
@@ -42,5 +44,6 @@ export class RefreshTokensService {
       { revokedAt: new Date() },
     );
   }
+
 
 }
