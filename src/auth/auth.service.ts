@@ -169,7 +169,7 @@ async refresh(refreshToken:string){
   .update(newRefreshToken)
   .digest('hex')
 
-await this.refreshTokenService.revoke(storedToken.id);
+  await this.refreshTokenService.revoke(storedToken.id);
   await this.refreshTokenService.create({
     userId: storedToken.userId,
     tokenHash: newTokenHash,
@@ -182,5 +182,6 @@ await this.refreshTokenService.revoke(storedToken.id);
     refreshToken:newRefreshToken,
   }
 }
+
 
 }

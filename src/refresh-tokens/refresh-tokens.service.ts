@@ -33,7 +33,7 @@ export class RefreshTokensService {
   async revoke(id: number) {
     return this.refreshTokenRepository.update(
       { id, revokedAt: IsNull() },
-      { revokedAt: new Date() },
+      { revokedAt: new Date() },  
     );
   }
 
