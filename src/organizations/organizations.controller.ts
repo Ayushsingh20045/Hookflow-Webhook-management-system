@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
 import { OrganizationsService } from './organizations.service.js';
 import { CreateOrganizationDto } from './dto/create-organization.dto.js';
 import type{ Request } from 'express';
+import { AddOrganizationMemberDto } from './dto/add-organization-member.dto.js';
 
 @Controller('organizations')
 export class OrganizationsController {
@@ -34,4 +35,15 @@ export class OrganizationsController {
     const userId = Number(req.user!.sub);
     return this.organizationService.findOneByUser(Number(id), userId);
   }
+
+@Post(':id/members')
+async addMember(@Body() dto:AddOrganizationMemberDto, @Param('id') id:string ,@Req() req:Request,){
+const organizationId= Number(id);
+
+const actorId = Number(req.user!.sub);
+
+return this.organizationService.addMember(organizationId,actorId,dto.email)
+
+}
+
 }

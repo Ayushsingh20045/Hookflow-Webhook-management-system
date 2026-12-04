@@ -1,12 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Organization } from './entities/organization.entity.js';
 import { OrganizationMember, OrganizationRole } from './entities/organization-member.entity.js';
 import { randomUUID } from 'crypto';
+import { UsersService } from '../users/users.service.js';
 
 @Injectable()
 export class OrganizationsService {
-    constructor(private readonly datasource:DataSource){}
+    constructor(
+        private readonly datasource:DataSource,
+        private readonly usersService:UsersService,
+        
+    ){}
 
     async create(name:string,userId:number){
         return this.datasource.transaction(async(manager)=>{
@@ -82,6 +87,86 @@ export class OrganizationsService {
   }
 
      }
+  
+     // Add member method
 
+     async addMember(
+        organizationId:number,
+        actorId:number,
+        email:string,
+     ){
+       const memberRepository =
+         this.datasource.getRepository(OrganizationMember);
+
+       // 1. Check whether the requesting user belongs to this organization
+
+       const actor = await memberRepository.findOne({
+         where: { organizationId, userId: actorId },
+       });
+
+       if (!actor) {
+         throw new NotFoundException('Organization not found');
+       }
+
+       // 2. Only OWNER and ADMIN can add members
+
+       if (
+         actor.role !== OrganizationRole.OWNER &&
+         actor.role !== OrganizationRole.ADMIN
+       ) {
+         throw new ForbiddenException(
+           'You do not have permission to add members',
+         );
+       }
+       // 3. Find the user who needs to be added
+       const user = await this.usersService.findByEmail(
+         email.trim().toLocaleLowerCase(),
+       );
+       if (!user) {
+         throw new NotFoundException('User not found');
+       }
+
+       // 4. Prevent duplicate membership
+
+       const existingUser = await memberRepository.findOne({
+         where: {
+           organizationId,
+           userId: user.id,
+         },
+       });
+       if (existingUser) {
+         throw new ConflictException(
+           'User is already a member of this organization',
+         );
+       }
+       // 5. Create membership with MEMBER role
+       try {
+        const newMember = memberRepository.create({
+            organizationId,
+            userId:user.id,
+            role:OrganizationRole.MEMBER,
+        })
+        const savedMember = await memberRepository.save(newMember);
+
+            return {
+              id: savedMember.id,
+              userId: user.id,
+              name: user.name,
+              email: user.email,
+              role: savedMember.role,
+              createdAt: savedMember.createdAt,
+            };
+
+
+       } catch (error) {
+         // Database unique constraint handles concurrent duplicate requests
+    if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
+      throw new ConflictException(
+        'User is already a member of this organization',
+      );
+       }
+       throw error;
+     }
 }
 
+}
