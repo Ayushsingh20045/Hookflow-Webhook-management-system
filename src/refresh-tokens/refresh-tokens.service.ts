@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { RefreshToken } from './entities/refresh-token.entity.js';
-import { Repository,IsNull } from 'typeorm';
+import { Repository, IsNull } from 'typeorm';
 
 @Injectable()
 export class RefreshTokensService {
@@ -33,7 +33,7 @@ export class RefreshTokensService {
   async revoke(id: number) {
     return this.refreshTokenRepository.update(
       { id, revokedAt: IsNull() },
-      { revokedAt: new Date() },  
+      { revokedAt: new Date() },
     );
   }
 
@@ -45,5 +45,40 @@ export class RefreshTokensService {
     );
   }
 
+  //Rotate token
 
+  async rotateToken(
+    oldTokenId: number,
+    newToken: {
+      userId: number;
+      tokenHash: string;
+      tokenFamilyId: string;
+      expiresAt: Date;
+    },
+  ) {
+    return this.refreshTokenRepository.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(RefreshToken);
+
+      // Lock and fetch the old token
+      const oldToken = await repository.findOne({
+        where: { id: oldTokenId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!oldToken || oldToken.revokedAt) {
+        return null;
+      }
+
+      // Create replacement token
+      const savedToken = await repository.save(repository.create(newToken));
+
+      // Revoke old token and link replacement
+      await repository.update(oldToken.id, {
+        revokedAt: new Date(),
+        replacedByTokenId: savedToken.id,
+      });
+
+      return savedToken;
+    });
+  }
 }

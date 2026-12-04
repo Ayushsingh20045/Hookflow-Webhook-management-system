@@ -27,12 +27,14 @@ import { RefreshTokensModule } from '../refresh-tokens/refresh-tokens.module.js'
 })
 export class AuthModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(AuthMiddleware)
-    .exclude(
-      {path:'auth/register',method:RequestMethod.POST},
-      {path:'auth/login',method:RequestMethod.POST},
-      {path:'auth/refresh',method:RequestMethod.POST},
-    )
-    .forRoutes('*');
+    consumer
+      .apply(AuthMiddleware)
+      .exclude(
+        { path: 'auth/register', method: RequestMethod.POST },
+        { path: 'auth/login', method: RequestMethod.POST },
+        { path: 'auth/refresh', method: RequestMethod.POST },
+        { path: 'auth/logout', method: RequestMethod.POST },
+      )
+      .forRoutes('*');
   }
 }

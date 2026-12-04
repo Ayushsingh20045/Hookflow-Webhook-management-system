@@ -16,7 +16,10 @@ export class AuthController {
   }
 
   @Post('login')
-  async login(@Body() body: LoginDto, @Res({ passthrough: true }) res:Response) {
+  async login(
+    @Body() body: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const result = await this.authService.login(body);
 
     const cookieOptions = {
@@ -33,12 +36,11 @@ export class AuthController {
     });
 
     // Refresh token cookie
-    res.cookie('refresh_token',result.refreshToken,{
+    res.cookie('refresh_token', result.refreshToken, {
       ...cookieOptions,
-      maxAge:7*24*60*60*1000,
-      path:'/auth'
-    })
-
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: '/auth',
+    });
 
     return {
       message: 'Login successful',
@@ -46,21 +48,23 @@ export class AuthController {
     };
   }
 
-@Post('refresh')
-async refresh(@Req() req:Request , @Res({passthrough:true}) res:Response ){
+  @Post('refresh')
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken = req.cookies?.refresh_token;
+    const result = await this.authService.refresh(refreshToken);
 
-  const refreshToken = req.cookies?.refresh_token;
-  const result = await this.authService.refresh(refreshToken);
-
-  //update access token
-res.cookie('access_token', result.accessToken, {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
-  maxAge: 15 * 60 * 1000,
-  path: '/',
-});
-  //rotate refresh token
+    //update access token
+    res.cookie('access_token', result.accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 15 * 60 * 1000,
+      path: '/',
+    });
+    //rotate refresh token
     res.cookie('refresh_token', result.refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -69,10 +73,31 @@ res.cookie('access_token', result.accessToken, {
       path: '/auth',
     });
 
-      return {
-        message: 'Tokens refreshed successfully',
-      };
+    return {
+      message: 'Tokens refreshed successfully',
+    };
+  }
 
-}
+  @Post('logout')
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const refreshToken = req.cookies?.refresh_token;
 
+    await this.authService.logout(refreshToken);
+
+    res.clearCookie('access_token', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
+
+    res.clearCookie('refresh_token', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/auth',
+    });
+
+    return { message: 'Logged out successfully' };
+  }
 }

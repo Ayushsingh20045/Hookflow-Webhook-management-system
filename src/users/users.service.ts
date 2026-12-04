@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity.js';
 import { Repository } from 'typeorm';
 
- 
 @Injectable()
 export class UsersService {
   constructor(
@@ -17,16 +16,16 @@ export class UsersService {
     email: string;
     passwordHash: string;
   }) {
-  const user = this.userRepository.create(data);
+    const user = this.userRepository.create(data);
 
-  return this.userRepository.save(user);
+    return this.userRepository.save(user);
   }
 
   //FindAll users
   async findAll() {
     return this.userRepository.find();
   }
-  
+
   //Find user by id
   async findById(id: number) {
     return this.userRepository.findOne({
@@ -59,4 +58,3 @@ export class UsersService {
     };
   }
 }
-                                                                                                                                                                                                                                                                                   

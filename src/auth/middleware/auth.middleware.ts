@@ -3,7 +3,7 @@ import { JwtService } from "@nestjs/jwt";
 import { Request, Response, NextFunction } from 'express';
 
 interface AuthPayload {
-  sub: number;
+  sub: string;
   email: string;
 }
 
